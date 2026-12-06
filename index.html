@@ -378,30 +378,8 @@
           </div>
         </div>
 
-        <!-- Controles interactivos: Desbloquear todos, Modo Edición y Sonido -->
+        <!-- Controles interactivos: Sonido -->
         <div class="flex flex-wrap items-center gap-2 sm:gap-3 ml-auto">
-
-          <!-- Interruptor: Desbloquear todos los días -->
-          <label class="flex items-center gap-2 cursor-pointer bg-[#0f2544]/75 hover:bg-[#163460] border border-[#d4af37]/30 px-3 py-1.5 rounded-xl transition select-none" title="Actívalo para probar cualquier puerta al instante o desactívalo para respetar las fechas de diciembre">
-            <span class="text-xs font-medium text-slate-200">Desbloquear todos</span>
-            <div class="relative inline-flex items-center">
-              <input type="checkbox" id="unlockAllToggle" class="sr-only peer" />
-              <div class="w-9 h-5 bg-[#060e1c] border border-[#d4af37]/40 rounded-full peer peer-checked:bg-[#d4af37] transition-colors"></div>
-              <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4"></div>
-            </div>
-          </label>
-
-          <!-- Botón: Modo Edición -->
-          <button
-            type="button"
-            id="editModeBtn"
-            class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-[#0f2544]/75 hover:bg-[#1b3b6f] text-[#f5d77f] border-[#d4af37]/40"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
-            </svg>
-            <span id="editModeLabel">Modo Edición</span>
-          </button>
 
           <!-- Botón: Sonido mágico -->
           <button
@@ -421,17 +399,6 @@
         </div>
       </div>
 
-      <!-- Banner informativo cuando el Modo Edición está activo -->
-      <div id="editModeBanner" class="hidden mt-3 rounded-xl bg-gradient-to-r from-[#d4af37]/20 via-[#f5d77f]/15 to-[#d4af37]/20 border border-[#f5d77f]/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#f5d77f]">
-        <div class="flex items-center gap-2">
-          <span>✨ <strong>Modo Edición activo:</strong> Haz clic en cualquier puerta para personalizar su mensaje o regalo.</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="resetCustomBtn" class="px-2.5 py-1 rounded-lg bg-[#091526]/80 hover:bg-red-950/80 border border-red-400/40 text-red-200 text-xs transition cursor-pointer">
-            Restaurar mensajes originales
-          </button>
-        </div>
-      </div>
     </section>
 
     <!-- ==========================================================================
@@ -833,12 +800,11 @@
         daysData: loadFromStorage(STORAGE_KEYS.CUSTOM_DAYS, JSON.parse(JSON.stringify(DEFAULT_DAYS))),
         openedDays: loadFromStorage(STORAGE_KEYS.OPENED_DAYS, []),
         redeemedVouchers: loadFromStorage(STORAGE_KEYS.REDEEMED, []),
-        // Si no estamos en diciembre, activamos "Desbloquear todos" por defecto para que el usuario pueda probarlo al instante
+        // Fuera de diciembre, todas las puertas quedan abiertas por defecto
         unlockAll: loadFromStorage(STORAGE_KEYS.UNLOCK_ALL, !isDecember),
         soundEnabled: loadFromStorage(STORAGE_KEYS.SOUND, true),
         editMode: false,
-        activeDay: null,
-        resetConfirmPending: false
+        activeDay: null
       };
 
       function loadFromStorage(key, fallback) {
@@ -1048,7 +1014,7 @@
         } else {
           statusEl.innerHTML = `
             <span class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
-            <span>Bloqueo de diciembre activo (inicia el 1 de diciembre). Activa "Desbloquear todos" para probarlo.</span>
+            <span>Bloqueo de diciembre activo (inicia el 1 de diciembre).</span>
           `;
         }
       }
@@ -1258,71 +1224,9 @@
       });
 
       /* ------------------------------------------------------------------------
-         8. CONTROLES SUPERIORES: MODO EDICIÓN, DESBLOQUEAR TODOS, SONIDO Y RESET
+         8. CONTROL SUPERIOR: SONIDO
          ------------------------------------------------------------------------ */
-      const unlockAllToggle = document.getElementById('unlockAllToggle');
-      const editModeBtn = document.getElementById('editModeBtn');
-      const editModeLabel = document.getElementById('editModeLabel');
-      const editModeBanner = document.getElementById('editModeBanner');
       const soundToggleBtn = document.getElementById('soundToggleBtn');
-      const resetCustomBtn = document.getElementById('resetCustomBtn');
-
-      unlockAllToggle.checked = state.unlockAll;
-      unlockAllToggle.addEventListener('change', (e) => {
-        state.unlockAll = e.target.checked;
-        saveToStorage(STORAGE_KEYS.UNLOCK_ALL, state.unlockAll);
-        renderDoors();
-        showToast(
-          state.unlockAll
-            ? '🔓 Todos los días desbloqueados para explorar'
-            : '📅 Bloqueo por fecha de diciembre activado'
-        );
-      });
-
-      editModeBtn.addEventListener('click', () => {
-        state.editMode = !state.editMode;
-        if (state.editMode) {
-          editModeBtn.classList.remove('bg-[#0f2544]/75', 'text-[#f5d77f]');
-          editModeBtn.classList.add('bg-[#d4af37]', 'text-[#091526]');
-          editModeLabel.textContent = 'Salir de Edición';
-          editModeBanner.classList.remove('hidden');
-        } else {
-          editModeBtn.classList.add('bg-[#0f2544]/75', 'text-[#f5d77f]');
-          editModeBtn.classList.remove('bg-[#d4af37]', 'text-[#091526]');
-          editModeLabel.textContent = 'Modo Edición';
-          editModeBanner.classList.add('hidden');
-        }
-        renderDoors();
-      });
-
-      // Confirmación segura en dos pasos (sin confirm()) para restaurar mensajes
-      let resetTimer = null;
-      resetCustomBtn.addEventListener('click', () => {
-        if (!state.resetConfirmPending) {
-          state.resetConfirmPending = true;
-          resetCustomBtn.textContent = '¿Segura/o? Haz clic otra vez para confirmar';
-          resetCustomBtn.classList.add('bg-red-900', 'text-white');
-          clearTimeout(resetTimer);
-          resetTimer = setTimeout(() => {
-            state.resetConfirmPending = false;
-            resetCustomBtn.textContent = 'Restaurar mensajes originales';
-            resetCustomBtn.classList.remove('bg-red-900', 'text-white');
-          }, 4000);
-        } else {
-          clearTimeout(resetTimer);
-          state.resetConfirmPending = false;
-          state.daysData = JSON.parse(JSON.stringify(DEFAULT_DAYS));
-          state.openedDays = [];
-          state.redeemedVouchers = [];
-          saveToStorage(STORAGE_KEYS.CUSTOM_DAYS, state.daysData);
-          saveToStorage(STORAGE_KEYS.OPENED_DAYS, state.openedDays);
-          saveToStorage(STORAGE_KEYS.REDEEMED, state.redeemedVouchers);
-          resetCustomBtn.textContent = 'Restaurar mensajes originales';
-          resetCustomBtn.classList.remove('bg-red-900', 'text-white');
-          renderDoors();
-          showToast('🔄 Calendario restaurado a sus sorpresas originales');
-        }
-      });
 
       function updateSoundIcon() {
         const iconOn = document.getElementById('soundIconOn');
